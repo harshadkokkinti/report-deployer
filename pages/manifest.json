@@ -6690,5 +6690,9 @@
   "a3b177f5-be72-4ab3-b73b-29d4eefe805a": {
     "brand_name": "Burger King (KP)",
     "deployed_at": "2026-12-10T13:18:53.183Z"
+  },
+  "6b99c30f-6df8-490c-9eb3-808bd3012534": {
+    "brand_name": "Cafe",
+    "deployed_at": "2026-12-11T10:50:31.379Z"
   }
 }
