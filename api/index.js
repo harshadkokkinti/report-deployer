@@ -377,6 +377,33 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>`;
 
+// GA4 generate_lead when the unlock form's call to /olly/v1/report-lead succeeds. No personal data sent.
+const UNLOCK_TRACKING = `<script>
+(function () {
+  if (window.__ollyUnlockTracking) return; window.__ollyUnlockTracking = true;
+  window.dataLayer = window.dataLayer || [];
+  var done = false, of = window.fetch;
+  function fire(){ if (done) return; done = true;
+    var p = { lead_source: 'report_unlock', page_type: 'generated_report' };
+    try { if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', p); } catch (e) {}
+    window.dataLayer.push({ event: 'olly_generate_lead', lead_source: 'report_unlock', page_type: 'generated_report' });
+  }
+  if (of) window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    var r = of.apply(this, arguments);
+    if (url.indexOf('olly/v1/report-lead') !== -1) r.then(function (res) { if (res && res.ok) fire(); }).catch(function(){});
+    return r;
+  };
+  var oo = XMLHttpRequest.prototype.open, os = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (m, u) { this.__ollyUrl = u; return oo.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function () {
+    var x = this; if (String(x.__ollyUrl || '').indexOf('olly/v1/report-lead') !== -1)
+      x.addEventListener('load', function () { if (x.status >= 200 && x.status < 300) fire(); });
+    return os.apply(this, arguments);
+  };
+})();
+</script>`;
+
 app.get('/complaint-report-:uuid', async (req, res) => {
   const { uuid } = req.params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid)) {
@@ -388,7 +415,7 @@ app.get('/complaint-report-:uuid', async (req, res) => {
     let html = Buffer.from(data.content, 'base64').toString('utf-8');
     const brandName = extractBrandName(html);
     html = injectAnalytics(html);
-    html = html.replace(/<\/body>/i, BRAND_IMAGE_PATCH + '\n' + clickTracking(brandName) + '\n</body>');
+    html = html.replace(/<\/body>/i, BRAND_IMAGE_PATCH + '\n' + clickTracking(brandName) + '\n' + UNLOCK_TRACKING + '\n</body>');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
   } catch (err) {
